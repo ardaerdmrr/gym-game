@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="tr" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <!-- iPhone Ana Ekrana Ekleme (PWA) Ayarları -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="GymQuest">
+    <meta name="theme-color" content="#090d16">
+    <title>GymQuest - Spor RPG</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Confetti Efekti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        darkbg: '#090d16',
+                        cardbg: '#111827',
+                        cardborder: '#1f2937',
+                        neonGreen: '#10b981',
+                        neonPurple: '#8b5cf6',
+                        neonRed: '#ef4444',
+                        neonAmber: '#f59e0b'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* iPhone Safe Area (Dynamic Island & Alt Çizgi) Uyumluluğu */
+        :root {
+            --sat: env(safe-area-inset-top, 0px);
+            --sab: env(safe-area-inset-bottom, 0px);
+        }
+
+        body {
+            background-color: #090d16;
+            color: #f3f4f6;
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            padding-top: var(--sat);
+            padding-bottom: calc(84px + var(--sab));
+            overflow-x: hidden;
+        }
+
+        /* Dokunmatik Buton Hissi */
+        .btn-press {
+            transition: transform 0.12s cubic-bezier(0.4, 0, 0.2, 1), filter 0.15s ease;
+        }
+        .btn-press:active {
+            transform: scale(0.96);
+        }
+
+        /* Ceza Titreme Animasyonu */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-6px); }
+            40%, 80% { transform: translateX(6px); }
+        }
+        .animate-shake {
+            animation: shake 0.4s ease-in-out;
+        }
+
+        /* Neon Parlama Efektleri */
+        .glow-green {
+            box-shadow: 0 0 20px rgba(16, 185, 129, 0.25);
+        }
+        .glow-purple {
+            box-shadow: 0 0 20px rgba(139, 92, 246, 0.25);
+        }
+        .glow-red {
+            box-shadow: 0 0 18px rgba(239, 68, 68, 0.2);
+        }
+
+        /* Özel Scrollbar Gizleme */
+        ::-webkit-scrollbar {
+            display: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-emerald-500 selection:text-white">
+
+    <!-- Bildirim (Toast) Kutusu -->
+    <div id="toast-container" class="fixed top-4 left-4 right-4 z-50 flex flex-col items-center pointer-events-none" style="margin-top: var(--sat);"></div>
+
+    <!-- Üst Karakter & RPG Paneli (Sabit Header) -->
+    <header class="sticky top-0 z-30 bg-[#090d16]/90 backdrop-blur-xl border-b border-gray-800/80 px-4 pt-3 pb-4">
+        <div class="max-w-md mx-auto">
+            <!-- Üst Satır: Seviye, Seri ve Mevcut XP -->
+            <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center shadow-lg shadow-emerald-500/20 border border-emerald-400/30">
+                        <span id="level-badge" class="font-display font-extrabold text-white text-lg">1</span>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-emerald-400">Seviye <span id="level-text">1</span></span>
+                            <span class="text-gray-600">•</span>
+                            <span id="rank-title" class="text-xs font-medium text-gray-400">Çaylak Sporcu</span>
+                        </div>
+                        <h1 class="font-display font-extrabold text-lg text-white tracking-tight">GymQuest</h1>
+                    </div>
+                </div>
+
+                <!-- Sağ Taraf: Seri & Harcanabilir XP -->
+                <div class="flex items-center gap-2">
+                    <!-- Seri (Streak) -->
+                    <div class="bg-gray-900/90 border border-amber-500/30 rounded-2xl px-3 py-1.5 flex items-center gap-1.5">
+                        <i data-lucide="flame" class="w-4 h-4 text-amber-500 fill-amber-500"></i>
+                        <span id="streak-count" class="font-bold text-sm text-amber-400">0</span>
+                    </div>
+                    <!-- Harcanabilir XP Bakiyesi -->
+                    <div class="bg-gray-900/90 border border-purple-500/40 rounded-2xl px-3 py-1.5 flex items-center gap-1.5 glow-purple">
+                        <i data-lucide="zap" class="w-4 h-4 text-purple-400 fill-purple-400"></i>
+                        <span id="current-xp" class="font-extrabold text-sm text-white">0</span>
+                        <span class="text-[11px] font-semibold text-purple-300">XP</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Seviye İlerleme Çubuğu -->
+            <div class="space-y-1">
+                <div class="flex justify-between text-[11px] font-medium text-gray-400">
+                    <span>Sonraki Seviye İlerlemesi</span>
+                    <span><span id="level-xp-current" class="text-emerald-400 font-semibold">0</span> / <span id="level-xp-target">250</span> XP</span>
+                </div>
+                <div class="w-full h-2.5 bg-gray-800/90 rounded-full overflow-hidden p-0.5 border border-gray-700/50">
+                    <div id="xp-progress-bar" class="h-full bg-gradient-to-r from-emerald-500 via-teal-400 to-purple-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ANA İÇERİK ALANI -->
+    <main class="max-w-md mx-auto px-4 pt-4 space-y-6">
+
+        <!-- SEKME 1: ANTRENMAN & GÜNLÜK AKSİYONLAR -->
+        <section id="tab-workout" class="space-y-6">
+            
+            <!-- Günlük Salon Check-in & Ceza Kartı -->
+            <div class="bg-gray-900/80 border border-gray-800 rounded-3xl p-4 space-y-3 shadow-xl">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-sm font-bold text-gray-200 flex items-center gap-2">
+                        <i data-lucide="calendar-check" class="w-4 h-4 text-emerald-400"></i>
+                        Günlük Yoklama
+                    </h2>
+                    <button onclick="startNewDay()" class="text-xs font-medium text-gray-400 hover:text-white bg-gray-800/80 px-2.5 py-1 rounded-xl border border-gray-700/60 flex items-center gap-1 btn-press">
+                        <i data-lucide="rotate-ccw" class="w-3 h-3"></i>
+                        Yeni Güne Geç
+                    </button>
+                </div>
+
+                <!-- Spora Gittim (+50 XP) Ana Butonu -->
+                <button id="btn-gym-checkin" onclick="checkInGym()" class="w-full btn-press relative overflow-hidden bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-2xl p-4 flex items-center justify-between shadow-lg glow-green border border-emerald-400/30">
+                    <div class="flex items-center gap-3">
+                        <div class="w-11 h-11 rounded-xl bg-white/15 backdrop-blur-sm flex items-center justify-center">
+                            <i data-lucide="dumbbell" class="w-6 h-6 text-white"></i>
+                        </div>
+                        <div class="text-left">
+                            <div class="font-display font-extrabold text-base">Salona Gittim!</div>
+                            <div id="checkin-subtext" class="text-xs text-emerald-100/90">Günlük giriş bonusunu kap</div>
+                        </div>
+                    </div>
+                    <div class="bg-black/25 backdrop-blur-md px-3 py-1.5 rounded-xl font-extrabold text-sm text-emerald-200 border border-white/10">
+                        +50 XP
+                    </div>
+                </button>
+
+                <!-- Gitmedim Cezası (-70 XP) Butonu -->
+                <button id="btn-gym-penalty" onclick="openPenaltyModal()" class="w-full btn-press bg-red-950/35 hover:bg-red-950/55 border border-red-500/30 text-red-300 rounded-2xl py-3 px-4 flex items-center justify-between transition-colors">
+                    <div class="flex items-center gap-2.5">
+                        <i data-lucide="skull" class="w-4 h-4 text-red-400"></i>
+                        <span class="text-xs font-semibold">Bugün Spora Gitmedim (Ceza)</span>
+                    </div>
+                    <span class="text-xs font-extrabold bg-red-500/20 text-red-400 px-2.5 py-1 rounded-lg border border-red-500/20">-70 XP</span>
+                </button>
+            </div>
+
+            <!-- Hareketlerim / Antrenman Programı -->
+            <div class="space-y-3">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="font-display font-bold text-base text-white flex items-center gap-2">
+                            <i data-lucide="list-checks" class="w-4 h-4 text-purple-400"></i>
+                            Hareket Programım
+                        </h2>
+                        <p class="text-xs text-gray-400">Yaptığın her hareket için XP kazan</p>
+                    </div>
+                    <button onclick="openModal('modal-add-exercise')" class="btn-press bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold px-3.5 py-2.5 rounded-2xl flex items-center gap-1.5 shadow-lg shadow-purple-600/25">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        Hareket Ekle
+                    </button>
+                </div>
+
+                <!-- Hareket Listesi Konteyneri -->
+                <div id="exercises-list" class="space-y-2.5">
+                    <!-- JS ile dinamik dolacak -->
+                </div>
+            </div>
+        </section>
+
+        <!-- SEKME 2: ÖDÜL MAĞAZASI -->
+        <section id="tab-rewards" class="hidden space-y-5">
+            <div class="bg-gradient-to-br from-purple-900/40 via-gray-900 to-gray-900 border border-purple-500/30 rounded-3xl p-4 flex items-center justify-between">
+                <div>
+                    <span class="text-xs font-semibold text-purple-300 uppercase tracking-wider">Mevcut Bakiyen</span>
+                    <div class="flex items-baseline gap-1.5 mt-0.5">
+                        <span id="store-xp-display" class="font-display font-extrabold text-3xl text-white">0</span>
+                        <span class="text-sm font-bold text-purple-400">XP</span>
+                    </div>
+                    <p class="text-[11px] text-gray-400 mt-1">Ödül aldığında seviyen düşmez, sadece XP harcanır.</p>
+                </div>
+                <button onclick="openModal('modal-add-reward')" class="btn-press bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold px-4 py-3 rounded-2xl flex flex-col items-center gap-1 shadow-lg glow-purple">
+                    <i data-lucide="gift" class="w-5 h-5"></i>
+                    <span>Ödül Ekle</span>
+                </button>
+            </div>
+
+            <div class="space-y-2.5">
+                <h3 class="text-sm font-bold text-gray-300 px-1">Kendi Ödüllerin</h3>
+                <div id="rewards-list" class="space-y-3">
+                    <!-- JS ile dinamik dolacak -->
+                </div>
+            </div>
+        </section>
+
+        <!-- SEKME 3: GEÇMİŞ & İSTATİSTİKLER -->
+        <section id="tab-history" class="hidden space-y-5">
+            <!-- Özet Kartları -->
+            <div class="grid grid-cols-2 gap-3">
+                <div class="bg-gray-900/90 border border-gray-800 rounded-2xl p-3.5">
+                    <div class="text-xs text-gray-400 flex items-center gap-1.5">
+                        <i data-lucide="trophy" class="w-3.5 h-3.5 text-emerald-400"></i>
+                        Toplam Kazanılan
+                    </div>
+                    <div id="stat-lifetime-xp" class="font-display font-extrabold text-xl text-emerald-400 mt-1">0 XP</div>
+                </div>
+                <div class="bg-gray-900/90 border border-gray-800 rounded-2xl p-3.5">
+                    <div class="text-xs text-gray-400 flex items-center gap-1.5">
+                        <i data-lucide="calendar" class="w-3.5 h-3.5 text-purple-400"></i>
+                        Salon Ziyareti
+                    </div>
+                    <div id="stat-gym-visits" class="font-display font-extrabold text-xl text-white mt-1">0 Gün</div>
+                </div>
+            </div>
+
+            <!-- Aktivite Akışı -->
+            <div class="space-y-2.5">
+                <div class="flex items-center justify-between px-1">
+                    <h3 class="text-sm font-bold text-gray-300">Son Aktiviteler</h3>
+                    <button onclick="clearHistoryLogs()" class="text-xs text-gray-500 hover:text-red-400">Geçmişi Temizle</button>
+                </div>
+                <div id="history-list" class="space-y-2">
+                    <!-- JS ile dinamik dolacak -->
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ALT NAVİGASYON BARI (iPhone Alt Çizgi Uyumlu) -->
+    <nav class="fixed bottom-0 left-0 right-0 z-40 bg-[#0d1320]/95 backdrop-blur-xl border-t border-gray-800/90 px-4 pt-2" style="padding-bottom: calc(10px + var(--sab));">
+        <div class="max-w-md mx-auto grid grid-cols-3 gap-2">
+            <button onclick="switchTab('workout')" id="nav-workout" class="nav-btn active flex flex-col items-center justify-center py-1.5 rounded-2xl text-emerald-400 bg-emerald-500/10 transition-all">
+                <i data-lucide="dumbbell" class="w-5 h-5 mb-0.5"></i>
+                <span class="text-[11px] font-bold">Antrenman</span>
+            </button>
+            <button onclick="switchTab('rewards')" id="nav-rewards" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-gray-400 hover:text-gray-200 transition-all">
+                <i data-lucide="gift" class="w-5 h-5 mb-0.5"></i>
+                <span class="text-[11px] font-semibold">Ödüller</span>
+            </button>
+            <button onclick="switchTab('history')" id="nav-history" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-gray-400 hover:text-gray-200 transition-all">
+                <i data-lucide="history" class="w-5 h-5 mb-0.5"></i>
+                <span class="text-[11px] font-semibold">Geçmiş</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- MODAL 1: YENİ HAREKET EKLE -->
+    <div id="modal-add-exercise" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+        <div class="bg-gray-900 border border-gray-800 w-full max-w-md rounded-3xl p-5 space-y-4 shadow-2xl animate-fade-in">
+            <div class="flex items-center justify-between">
+                <h3 class="font-display font-bold text-lg text-white">Yeni Hareket Ekle</h3>
+                <button onclick="closeModal('modal-add-exercise')" class="p-1.5 rounded-xl bg-gray-800 text-gray-400 hover:text-white">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-semibold text-gray-400 mb-1">Hareket Adı & Set/Tekrar</label>
+                    <input type="text" id="input-ex-name" placeholder="Örn: Bench Press 4x10" class="w-full bg-gray-950 border border-gray-800 rounded-2xl px-4 py-3 text-sm text-white placeholder-gray-600 focus:outline-none focus:border-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-400 mb-1">Kazanılacak XP (Varsayılan: 10 XP)</label>
+                    <input type="number" id="input-ex-xp" value="10" min="1" max="500" class="w-full bg-gray-950 border border-gray-800 rounded-2xl px-4 py-3 text-sm text-white focus:outline-none focus:border-emerald-500">
+                </div>
+            </div>
+            <button onclick="addExercise()" class="w-full btn-press bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3.5 rounded-2xl shadow-lg shadow-emerald-600/20">
+                Programa Ekle
+            </button>
+        </div>
+    </div>
+
+    <!-- MODAL 2: YENİ ÖDÜL EKLE -->
+    <div id="modal-add-reward" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+        <div class="bg-gray-900 border border-gray-800 w-full max-w-md rounded-3xl p-5 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between">
+                <h3 class="font-display font-bold text-lg text-white">Yeni Ödül Oluştur</h3>
+                <button onclick="closeModal('modal-add-reward')" class="p-1.5 rounded-xl bg-gray-800 text-gray-400 hover:text-white">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-semibold text-gray-400 mb-1">Ödül Adı</label>
+                    <input type="text" id="input-rew-name" placeholder="Örn: Cheat Meal (Hamburger Menü)" class="w-full bg-gray-950 border border-gray-800 rounded-2xl px-4 py-3 text-sm text-white placeholder-gray-600 focus:outline-none focus:border-purple-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-400 mb-1">Gereken XP Puanı</label>
+                    <input type="number" id="input-rew-cost" placeholder="Örn: 300" min="10" max="50000" class="w-full bg-gray-950 border border-gray-800 rounded-2xl px-4 py-3 text-sm text-white placeholder-gray-600 focus:outline-none focus:border-purple-500">
+                </div>
+            </div>
+            <button onclick="addReward()" class="w-full btn-press bg-purple-600 hover:bg-purple-500 text-white font-bold py-3.5 rounded-2xl shadow-lg shadow-purple-600/20">
+                Ödül Mağazasına Ekle
+            </button>
+        </div>
+    </div>
+
+    <!-- MODAL 3: CEZA ONAYI -->
+    <div id="modal-penalty" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-gray-900 border border-red-500/40 w-full max-w-sm rounded-3xl p-5 space-y-4 text-center shadow-2xl">
+            <div class="w-14 h-14 rounded-2xl bg-red-500/15 text-red-500 flex items-center justify-center mx-auto border border-red-500/30">
+                <i data-lucide="alert-triangle" class="w-8 h-8"></i>
+            </div>
+            <div>
+                <h3 class="font-display font-extrabold text-lg text-white">Ceza Uygulanacak!</h3>
+                <p class="text-xs text-gray-400 mt-1.5 leading-relaxed">
+                    Bugün spora gitmediğini onaylarsan mevcut bakiyenden <span class="text-red-400 font-bold">-70 XP</span> düşülecek ve günlük serin sıfırlanacak. Emin misin?
+                </p>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5 pt-1">
+                <button onclick="closeModal('modal-penalty')" class="btn-press bg-gray-800 text-gray-300 font-semibold py-3 rounded-2xl text-sm">
+                    Vazgeç
+                </button>
+                <button onclick="applyPenalty()" class="btn-press bg-red-600 hover:bg-red-500 text-white font-bold py-3 rounded-2xl text-sm shadow-lg shadow-red-600/30">
+                    Evet, -70 XP Kes
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- UYGULAMA DURUMU (STATE) & VARSAYILAN VERİLER ---
+        const STORAGE_KEY = 'gymquest_v1_data';
+        const XP_PER_LEVEL = 250; // Her 250 XP'de 1 seviye atlanır
+
+        const defaultState = {
+            currentXP: 0,
+            lifetimeXP: 0,
+            streak: 0,
+            gymVisits: 0,
+            checkedInToday: false,
+            lastActiveDate: new Date().toLocaleDateString('tr-TR'),
+            exercises: [
+                { id: 1, name: 'Bench Press 4x10', xp: 10, doneCountToday: 0 },
+                { id: 2, name: 'Lat Pulldown 4x12', xp: 10, doneCountToday: 0 },
+                { id: 3, name: 'Squat 4x10', xp: 10, doneCountToday: 0 },
+                { id: 4, name: 'Eğimli Yürüyüş (20 Dk)', xp: 10, doneCountToday: 0 }
+            ],
+            rewards: [
+                { id: 101, name: 'Cheat Meal (İstediğin Bir Öğün)', cost: 250 },
+                { id: 102, name: '1 Gün Suçluluk Duymadan Dinlenme', cost: 400 },
+                { id: 103, name: 'Yeni Spor Tişörtü / Ekipmanı', cost: 1000 }
+            ],
+            history: [
+                { id: 1, text: 'GymQuest macerası başladı! İlk antrenmanını ekle.', amount: 0, type: 'info', time: 'Bugün' }
+            ]
+        };
+
+        let state = loadState();
+
+        // LocalStorage'dan veri yükleme
+        function loadState() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    // Gün değiştiyse günlük sayaçları otomatik sıfırla
+                    const today = new Date().toLocaleDateString('tr-TR');
+                    if (parsed.lastActiveDate !== today) {
+                        parsed.checkedInToday = false;
+                        parsed.lastActiveDate = today;
+                        if (parsed.exercises) {
+                            parsed.exercises.forEach(ex => ex.doneCountToday = 0);
+                        }
+                    }
+                    return { ...defaultState, ...parsed };
+                }
+            } catch (e) {
+                console.error("Veri yükleme hatası:", e);
+            }
+            return JSON.parse(JSON.stringify(defaultState));
+        }
+
+        // Verileri telefona kaydetme
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {
+                console.error("Veri kaydetme hatası:", e);
+            }
+        }
+
+        // --- SEVİYE & RÜTBE HESAPLAMA ---
+        function getRankTitle(level) {
+            if (level < 3) return "Çaylak Sporcu";
+            if (level < 6) return "Demir Savaşçısı";
+            if (level < 10) return "Disiplin Ustası";
+            if (level < 15) return "Arena Gladyatörü";
+            return "Efsanevi Titan";
+        }
+
+        // --- ARAYÜZÜ GÜNCELLEME (RENDER) ---
+        function renderAll() {
+            // Seviye ve XP hesapları
+            const level = Math.floor(state.lifetimeXP / XP_PER_LEVEL) + 1;
+            const xpInCurrentLevel = state.lifetimeXP % XP_PER_LEVEL;
+            const progressPercent = Math.min(100, Math.round((xpInCurrentLevel / XP_PER_LEVEL) * 100));
+
+            document.getElementById('level-badge').textContent = level;
+            document.getElementById('level-text').textContent = level;
+            document.getElementById('rank-title').textContent = getRankTitle(level);
+            document.getElementById('streak-count').textContent = state.streak;
+            document.getElementById('current-xp').textContent = state.currentXP;
+            document.getElementById('store-xp-display').textContent = state.currentXP;
+            document.getElementById('level-xp-current').textContent = xpInCurrentLevel;
+            document.getElementById('level-xp-target').textContent = XP_PER_LEVEL;
+            document.getElementById('xp-progress-bar').style.width = `${progressPercent}%`;
+
+            // İstatistikler
+            document.getElementById('stat-lifetime-xp').textContent = `${state.lifetimeXP} XP`;
+            document.getElementById('stat-gym-visits').textContent = `${state.gymVisits} Gün`;
+
+            // Günlük Check-in Butonu Durumu
+            const checkinBtn = document.getElementById('btn-gym-checkin');
+            const checkinSubtext = document.getElementById('checkin-subtext');
+            if (state.checkedInToday) {
+                checkinBtn.classList.remove('from-emerald-600', 'to-teal-600', 'glow-green');
+                checkinBtn.classList.add('from-gray-800', 'to-gray-800', 'border-emerald-500/40');
+                checkinSubtext.textContent = "Bugünkü salon girişi tamamlandı ✓";
+            } else {
+                checkinBtn.classList.add('from-emerald-600', 'to-teal-600', 'glow-green');
+                checkinBtn.classList.remove('from-gray-800', 'to-gray-800', 'border-emerald-500/40');
+                checkinSubtext.textContent = "Günlük giriş bonusunu kap";
+            }
+
+            renderExercises();
+            renderRewards();
+            renderHistory();
+            lucide.createIcons();
+            saveState();
+        }
+
+        // Hareketleri Listele
+        function renderExercises() {
+            const container = document.getElementById('exercises-list');
+            if (state.exercises.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-gray-900/50 border border-dashed border-gray-800 rounded-3xl p-6 text-center">
+                        <p class="text-sm text-gray-400">Henüz hareket eklemedin.</p>
+                        <p class="text-xs text-gray-500 mt-1">Sağ üstteki "Hareket Ekle" butonundan kendi programını oluştur!</p>
+                    </div>`;
+                return;
+            }
+
+            container.innerHTML = state.exercises.map(ex => {
+                const isDone = ex.doneCountToday > 0;
+                return `
+                <div class="bg-gray-900/90 border ${isDone ? 'border-emerald-500/40 bg-emerald-950/10' : 'border-gray-800'} rounded-2xl p-3.5 flex items-center justify-between gap-3 transition-all">
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center gap-2">
+                            <h3 class="font-semibold text-sm text-white truncate">${escapeHTML(ex.name)}</h3>
+                            ${isDone ? `<span class="text-[10px] font-bold bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded-full shrink-0">${ex.doneCountToday}x Yapıldı</span>` : ''}
+                        </div>
+                        <div class="text-xs text-gray-400 mt-0.5 flex items-center gap-2">
+                            <span class="text-emerald-400 font-semibold">+${ex.xp} XP</span>
+                            <button onclick="deleteExercise(${ex.id})" class="text-gray-600 hover:text-red-400 text-[11px] underline ml-1">Sil</button>
+                        </div>
+                    </div>
+                    <button onclick="completeExercise(${ex.id})" class="btn-press shrink-0 ${isDone ? 'bg-emerald-600/20 text-emerald-300 border border-emerald-500/40' : 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-md shadow-emerald-600/20'} font-bold text-xs px-3.5 py-2.5 rounded-xl flex items-center gap-1.5">
+                        <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                        <span>+${ex.xp} XP</span>
+                    </button>
+                </div>`;
+            }).join('');
+        }
+
+        // Ödülleri Listele
+        function renderRewards() {
+            const container = document.getElementById('rewards-list');
+            if (state.rewards.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-gray-900/50 border border-dashed border-gray-800 rounded-3xl p-6 text-center">
+                        <p class="text-sm text-gray-400">Ödül mağazan boş.</p>
+                        <p class="text-xs text-gray-500 mt-1">Kendini motive edecek ödüller ekleyip XP'lerinle satın al!</p>
+                    </div>`;
+                return;
+            }
+
+            container.innerHTML = state.rewards.map(rew => {
+                const canAfford = state.currentXP >= rew.cost;
+                return `
+                <div class="bg-gray-900/90 border ${canAfford ? 'border-purple-500/40' : 'border-gray-800'} rounded-2xl p-4 flex items-center justify-between gap-3">
+                    <div class="flex-1 min-w-0">
+                        <h4 class="font-bold text-sm text-white truncate">${escapeHTML(rew.name)}</h4>
+                        <div class="flex items-center gap-2 mt-1">
+                            <span class="text-xs font-extrabold ${canAfford ? 'text-purple-400' : 'text-gray-500'} flex items-center gap-1">
+                                <i data-lucide="zap" class="w-3.5 h-3.5"></i> ${rew.cost} XP
+                            </span>
+                            <button onclick="deleteReward(${rew.id})" class="text-[11px] text-gray-600 hover:text-red-400 underline">Sil</button>
+                        </div>
+                    </div>
+                    <button onclick="claimReward(${rew.id})" ${!canAfford ? 'disabled' : ''} class="btn-press shrink-0 px-4 py-2.5 rounded-xl font-bold text-xs transition-all ${canAfford ? 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-lg shadow-purple-600/25' : 'bg-gray-800 text-gray-500 cursor-not-allowed'}">
+                        ${canAfford ? 'Ödülü Al' : 'Yetersiz XP'}
+                    </button>
+                </div>`;
+            }).join('');
+        }
+
+        // Geçmişi Listele
+        function renderHistory() {
+            const container = document.getElementById('history-list');
+            if (state.history.length === 0) {
+                container.innerHTML = `<p class="text-xs text-gray-500 text-center py-6">Henüz bir aktivite kaydı yok.</p>`;
+                return;
+            }
+
+            container.innerHTML = state.history.slice(0, 40).map(item => {
+                let badgeClass = 'text-gray-400 bg-gray-800';
+                let amountText = '';
+                if (item.type === 'gain') {
+                    badgeClass = 'text-emerald-400 bg-emerald-500/15 border border-emerald-500/20';
+                    amountText = `+${item.amount} XP`;
+                } else if (item.type === 'penalty') {
+                    badgeClass = 'text-red-400 bg-red-500/15 border border-red-500/20';
+                    amountText = `-${item.amount} XP`;
+                } else if (item.type === 'spend') {
+                    badgeClass = 'text-purple-400 bg-purple-500/15 border border-purple-500/20';
+                    amountText = `-${item.amount} XP`;
+                }
+
+                return `
+                <div class="bg-gray-900/70 border border-gray-800/80 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <p class="text-xs font-medium text-gray-200 truncate">${escapeHTML(item.text)}</p>
+                        <span class="text-[10px] text-gray-500">${item.time}</span>
+                    </div>
+                    ${amountText ? `<span class="text-xs font-extrabold px-2.5 py-1 rounded-lg shrink-0 ${badgeClass}">${amountText}</span>` : ''}
+                </div>`;
+            }).join('');
+        }
+
+        // --- AKSİYON FONKSİYONLARI ---
+
+        // 1. Salona Gittim (+50 XP)
+        function checkInGym() {
+            const oldLevel = Math.floor(state.lifetimeXP / XP_PER_LEVEL) + 1;
+            const bonusXP = 50;
+
+            state.currentXP += bonusXP;
+            state.lifetimeXP += bonusXP;
+            state.gymVisits += 1;
+
+            if (!state.checkedInToday) {
+                state.streak += 1;
+                state.checkedInToday = true;
+            }
+
+            addLog('Salona gidildi! Günlük giriş bonusu', bonusXP, 'gain');
+            triggerConfetti();
+            showToast(`Harikasın! Salona gittin ve +${bonusXP} XP kazandın! 💪`, 'emerald');
+
+            const newLevel = Math.floor(state.lifetimeXP / XP_PER_LEVEL) + 1;
+            if (newLevel > oldLevel) {
+                setTimeout(() => showToast(`🎉 SEVİYE ATLADIN! Artık Seviye ${newLevel} oldun!`, 'purple'), 600);
+            }
+
+            renderAll();
+        }
+
+        // 2. Hareket Tamamlama (+10 XP veya özel XP)
+        function completeExercise(id) {
+            const ex = state.exercises.find(item => item.id === id);
+            if (!ex) return;
+
+            const oldLevel = Math.floor(state.lifetimeXP / XP_PER_LEVEL) + 1;
+            ex.doneCountToday += 1;
+            state.currentXP += ex.xp;
+            state.lifetimeXP += ex.xp;
+
+            addLog(`Tamamlandı: ${ex.name}`, ex.xp, 'gain');
+            showToast(`+${ex.xp} XP! "${ex.name}" tamamlandı.`, 'emerald');
+
+            const newLevel = Math.floor(state.lifetimeXP / XP_PER_LEVEL) + 1;
+            if (newLevel > oldLevel) {
+                triggerConfetti();
+                setTimeout(() => showToast(`🎉 SEVİYE ATLADIN! Seviye ${newLevel}!`, 'purple'), 500);
+            }
+
+            renderAll();
+        }
+
+        // 3. Gitmedim Cezası (-70 XP)
+        function openPenaltyModal() {
+            openModal('modal-penalty');
+        }
+
+        function applyPenalty() {
+            closeModal('modal-penalty');
+            const penaltyAmount = 70;
+            state.currentXP = Math.max(0, state.currentXP - penaltyAmount);
+            state.streak = 0;
+
+            addLog('Spora gidilmedi! Ceza kesildi & seri sıfırlandı', penaltyAmount, 'penalty');
+            
+            document.body.classList.add('animate-shake');
+            setTimeout(() => document.body.classList.remove('animate-shake'), 450);
+
+            showToast(`-70 XP Ceza Kesildi! Günlük serin sıfırlandı. Yarın telafi et!`, 'red');
+            renderAll();
+        }
+
+        // 4. Yeni Güne Geç (Günlük tikleri sıfırla, toplam XP ve seviyeyi koru)
+        function startNewDay() {
+            state.checkedInToday = false;
+            state.lastActiveDate = new Date().toLocaleDateString('tr-TR');
+            state.exercises.forEach(ex => ex.doneCountToday = 0);
+            addLog('Yeni antrenman günü başlatıldı', 0, 'info');
+            showToast('Yeni gün hazır! Hareketlerin sıfırlandı, XP ve seviyen korundu.', 'emerald');
+            renderAll();
+        }
+
+        // 5. Yeni Hareket Ekleme
+        function addExercise() {
+            const nameInput = document.getElementById('input-ex-name');
+            const xpInput = document.getElementById('input-ex-xp');
+            const name = nameInput.value.trim();
+            const xp = parseInt(xpInput.value, 10) || 10;
+
+            if (!name) {
+                showToast('Lütfen bir hareket adı yaz!', 'red');
+                return;
+            }
+
+            state.exercises.push({
+                id: Date.now(),
+                name: name,
+                xp: Math.max(1, xp),
+                doneCountToday: 0
+            });
+
+            nameInput.value = '';
+            xpInput.value = '10';
+            closeModal('modal-add-exercise');
+            showToast(`"${name}" programına eklendi!`, 'emerald');
+            renderAll();
+        }
+
+        function deleteExercise(id) {
+            state.exercises = state.exercises.filter(ex => ex.id !== id);
+            renderAll();
+        }
+
+        // 6. Yeni Ödül Ekleme & Ödül Satın Alma
+        function addReward() {
+            const nameInput = document.getElementById('input-rew-name');
+            const costInput = document.getElementById('input-rew-cost');
+            const name = nameInput.value.trim();
+            const cost = parseInt(costInput.value, 10);
+
+            if (!name || !cost || cost <= 0) {
+                showToast('Ödül adını ve geçerli XP tutarını gir!', 'red');
+                return;
+            }
+
+            state.rewards.push({
+                id: Date.now(),
+                name: name,
+                cost: cost
+            });
+
+            nameInput.value = '';
+            costInput.value = '';
+            closeModal('modal-add-reward');
+            showToast(`"${name}" ödül mağazasına eklendi!`, 'purple');
+            renderAll();
+        }
+
+        function claimReward(id) {
+            const reward = state.rewards.find(r => r.id === id);
+            if (!reward || state.currentXP < reward.cost) return;
+
+            state.currentXP -= reward.cost;
+            addLog(`Ödül Alındı: ${reward.name}`, reward.cost, 'spend');
+            triggerConfetti();
+            showToast(`🎁 Tebrikler! "${reward.name}" ödülünü kazandın!`, 'purple');
+            renderAll();
+        }
+
+        function deleteReward(id) {
+            state.rewards = state.rewards.filter(r => r.id !== id);
+            renderAll();
+        }
+
+        // --- YARDIMCI FONKSİYONLAR ---
+        function addLog(text, amount, type) {
+            const now = new Date();
+            const timeStr = now.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' }) + ' ' + now.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+            state.history.unshift({
+                id: Date.now(),
+                text,
+                amount,
+                type,
+                time: timeStr
+            });
+        }
+
+        function clearHistoryLogs() {
+            state.history = [];
+            renderAll();
+        }
+
+        function switchTab(tabName) {
+            ['workout', 'rewards', 'history'].forEach(t => {
+                document.getElementById(`tab-${t}`).classList.add('hidden');
+                const btn = document.getElementById(`nav-${t}`);
+                btn.classList.remove('text-emerald-400', 'bg-emerald-500/10', 'font-bold');
+                btn.classList.add('text-gray-400');
+            });
+
+            document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+            const activeBtn = document.getElementById(`nav-${tabName}`);
+            activeBtn.classList.remove('text-gray-400');
+            activeBtn.classList.add('text-emerald-400', 'bg-emerald-500/10', 'font-bold');
+        }
+
+        function openModal(id) {
+            document.getElementById(id).classList.remove('hidden');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        function showToast(message, color = 'emerald') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const colors = {
+                emerald: 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200',
+                purple: 'bg-purple-950/95 border-purple-500/50 text-purple-200',
+                red: 'bg-red-950/95 border-red-500/50 text-red-200'
+            };
+
+            toast.className = `${colors[color] || colors.emerald} border backdrop-blur-xl px-4 py-3 rounded-2xl shadow-2xl text-xs font-bold mb-2 max-w-sm w-full text-center transition-all duration-300 transform translate-y-0 opacity-100`;
+            toast.textContent = message;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', '-translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 2600);
+        }
+
+        function triggerConfetti() {
+            if (typeof confetti === 'function') {
+                confetti({
+                    particleCount: 55,
+                    spread: 65,
+                    origin: { y: 0.7 },
+                    colors: ['#10b981', '#8b5cf6', '#f59e0b']
+                });
+            }
+        }
+
+        function escapeHTML(str) {
+            return str.replace(/[&<>'"]/g, tag => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
+            }[tag]));
+        }
+
+        // Sayfa Yüklendiğinde Başlat
+        window.addEventListener('DOMContentLoaded', () => {
+            renderAll();
+        });
+    </script>
+</body>
+</html>
