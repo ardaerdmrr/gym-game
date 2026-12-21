@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>FitRPG - Spor Oyunu</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card2: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --danger: #ef4444;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --radius: 16px;
+    }
+
+    [data-theme="emerald"] { --accent: #10b981; --accent-hover: #059669; --bg: #062019; --card: #0c3127; --card2: #14493b; }
+    [data-theme="violet"]  { --accent: #8b5cf6; --accent-hover: #7c3aed; --bg: #140f29; --card: #221942; --card2: #33265f; }
+    [data-theme="amber"]   { --accent: #f59e0b; --accent-hover: #d97706; --bg: #1f1708; --card: #31240e; --card2: #4a3715; }
+    [data-theme="rose"]    { --accent: #f43f5e; --accent-hover: #e11d48; --bg: #220b12; --card: #36131d; --card2: #4f1d2b; }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      padding-bottom: 85px;
+      min-height: 100vh;
+      transition: background-color 0.25s ease;
+    }
+
+    .container { max-width: 520px; margin: 0 auto; padding: 14px; }
+
+    /* Header & Rank Card */
+    .hero-card {
+      background: linear-gradient(135deg, var(--card), var(--card2));
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 14px;
+      border: 1px solid rgba(255,255,255,0.08);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.25);
+    }
+    .hero-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .rank-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(255,255,255,0.1);
+      padding: 5px 12px; border-radius: 999px; font-size: 0.85rem; font-weight: 700;
+    }
+    .level-text { font-size: 0.9rem; color: var(--muted); font-weight: 600; }
+    .xp-big { font-size: 2rem; font-weight: 800; letter-spacing: -0.5px; }
+    .xp-big span { font-size: 1rem; color: var(--accent); font-weight: 700; }
+    .progress-wrap {
+      background: rgba(0,0,0,0.3); border-radius: 999px; height: 12px; overflow: hidden; margin-top: 10px;
+    }
+    .progress-bar {
+      height: 100%; background: var(--accent); width: 0%; transition: width 0.35s ease; border-radius: 999px;
+    }
+    .progress-meta {
+      display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--muted); margin-top: 6px;
+    }
+
+    /* Quick Action Buttons */
+    .section-title { font-size: 0.95rem; font-weight: 700; margin: 14px 0 8px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 12px;
+      border: 1px solid rgba(255,255,255,0.05);
+    }
+
+    .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .action-btn {
+      background: var(--card2);
+      color: var(--text);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 14px;
+      padding: 14px 10px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+      cursor: pointer; transition: transform 0.1s, opacity 0.2s;
+    }
+    .action-btn:active { transform: scale(0.96); }
+    .action-btn .pts { font-size: 0.8rem; font-weight: 800; padding: 2px 8px; border-radius: 999px; }
+    .pts-pos { background: rgba(16,185,129,0.2); color: #34d399; }
+    .pts-neg { background: rgba(239,68,68,0.2); color: #f87171; }
+    .action-btn.primary { background: var(--accent); border-color: transparent; }
+    .action-btn.primary .pts { background: rgba(0,0,0,0.25); color: #fff; }
+    .action-btn.danger-outline { border-color: rgba(239,68,68,0.4); }
+
+    /* Lists & Inputs */
+    .input-row { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+    .input-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .input-group { display: flex; flex-direction: column; gap: 3px; }
+    .input-group label { font-size: 0.72rem; color: var(--muted); font-weight: 600; padding-left: 2px; }
+    input, select {
+      background: rgba(0,0,0,0.25);
+      border: 1px solid rgba(255,255,255,0.12);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      outline: none;
+      width: 100%;
+    }
+    input:focus, select:focus { border-color: var(--accent); }
+    .flex-1 { flex: 1; min-width: 120px; width: auto; }
+    .w-80 { width: 85px; }
+    .btn {
+      background: var(--accent); color: #fff; border: none; border-radius: 10px;
+      padding: 10px 14px; font-weight: 700; font-size: 0.88rem; cursor: pointer;
+    }
+    .btn:active { opacity: 0.85; }
+    .btn-sm { padding: 6px 10px; font-size: 0.78rem; border-radius: 8px; }
+    .btn-danger { background: var(--danger); }
+    .btn-muted { background: var(--card2); color: var(--text); }
+    .btn-success { background: var(--success); }
+
+    .list-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      background: rgba(0,0,0,0.2); padding: 10px 12px; border-radius: 12px; margin-bottom: 8px;
+    }
+    .list-item .info { flex: 1; }
+    .list-item .title { font-weight: 600; font-size: 0.92rem; }
+    .list-item .sub { font-size: 0.76rem; color: var(--muted); margin-top: 3px; line-height: 1.35; }
+    .kcal-pill {
+      display: inline-block; background: rgba(245,158,11,0.18); color: #fbbf24;
+      padding: 2px 7px; border-radius: 999px; font-weight: 700; font-size: 0.72rem; margin-left: 4px;
+    }
+    .done-text { text-decoration: line-through; opacity: 0.55; }
+
+    /* Day Summary Banner */
+    .kcal-summary {
+      display: flex; justify-content: space-between; align-items: center;
+      background: rgba(245,158,11,0.12); border: 1px solid rgba(245,158,11,0.28);
+      padding: 10px 12px; border-radius: 12px; margin-bottom: 10px; font-size: 0.84rem;
+    }
+    .kcal-summary strong { color: #fbbf24; }
+
+    /* Calendar Tabs */
+    .days-bar { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; scrollbar-width: none; }
+    .days-bar::-webkit-scrollbar { display: none; }
+    .day-pill {
+      padding: 8px 12px; border-radius: 12px; background: var(--card2); color: var(--muted);
+      font-size: 0.82rem; font-weight: 700; border: none; white-space: nowrap; cursor: pointer;
+    }
+    .day-pill.active { background: var(--accent); color: #fff; }
+
+    /* Theme Dots */
+    .theme-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 8px; }
+    .theme-btn {
+      height: 44px; border-radius: 12px; border: 2px solid transparent; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; font-size: 0.7rem; font-weight: 700; color: #fff;
+    }
+    .theme-btn.active { border-color: #fff; transform: scale(1.05); }
+
+    /* Undo Bar */
+    .undo-bar {
+      display: flex; justify-content: space-between; align-items: center;
+      background: rgba(245,158,11,0.15); border: 1px solid rgba(245,158,11,0.35);
+      padding: 10px 12px; border-radius: 12px; margin-bottom: 12px; font-size: 0.84rem;
+    }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: var(--card);
+      border-top: 1px solid rgba(255,255,255,0.08);
+      display: flex; justify-content: space-around;
+      padding: 8px 4px max(10px, env(safe-area-inset-bottom));
+      z-index: 100;
+    }
+    .nav-btn {
+      background: none; border: none; color: var(--muted);
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      font-size: 0.72rem; font-weight: 600; cursor: pointer; flex: 1;
+    }
+    .nav-btn .ico { font-size: 1.25rem; }
+    .nav-btn.active { color: var(--accent); }
+
+    .tab-page { display: none; }
+    .tab-page.active { display: block; }
+
+    /* Toast */
+    #toast {
+      position: fixed; top: 16px; left: 50%; transform: translateX(-50%) translateY(-80px);
+      background: #0f172a; color: #fff; border: 1px solid var(--accent);
+      padding: 10px 18px; border-radius: 999px; font-size: 0.88rem; font-weight: 700;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.4); transition: transform 0.25s ease; z-index: 999;
+      text-align: center; max-width: 92vw;
+    }
+    #toast.show { transform: translateX(-50%) translateY(0); }
+
+    .rank-list-item { display: flex; justify-content: space-between; font-size: 0.84rem; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.06); }
+    .rank-list-item:last-child { border-bottom: none; }
+    .rank-current { color: var(--accent); font-weight: 800; }
+  </style>
+</head>
+<body>
+  <div id="toast"></div>
+
+  <div class="container">
+    <!-- Hero / Level Card -->
+    <div class="hero-card">
+      <div class="hero-top">
+        <div class="rank-badge" id="rankBadge">🥉 Acemi</div>
+        <div class="level-text" id="levelText">Seviye 1</div>
+      </div>
+      <div class="xp-big"><span id="totalXp" style="color:var(--text);font-size:2rem;">0</span> <span>XP</span></div>
+      <div class="progress-wrap">
+        <div class="progress-bar" id="progressBar"></div>
+      </div>
+      <div class="progress-meta">
+        <span id="nextLevelInfo">Sonraki seviye için 200 XP</span>
+        <span id="spendableXpInfo">Harcanabilir: 0 XP</span>
+      </div>
+    </div>
+
+    <!-- Undo Bar (shown when there is history) -->
+    <div class="undo-bar" id="undoBar" style="display:none;">
+      <span id="lastActionText">Son işlem: -</span>
+      <button class="btn btn-sm btn-muted" onclick="undoLast()">↩️ Geri Al</button>
+    </div>
+
+    <!-- TAB 1: ANA SAYFA -->
+    <div id="tab-home" class="tab-page active">
+      <div class="section-title">Hızlı Aksiyonlar</div>
+      <div class="btn-grid">
+        <button class="action-btn primary" onclick="addXp(100, 'Spor salonuna gidildi')">
+          <span>🏋️ Spor Salonu</span>
+          <span class="pts pts-pos">+100 XP</span>
+        </button>
+        <button class="action-btn" onclick="addXp(10, '1 Hareket / Set tamamlandı')">
+          <span>💪 1 Hareket</span>
+          <span class="pts pts-pos">+10 XP</span>
+        </button>
+        <button class="action-btn" onclick="addXp(30, 'Kardiyo / Yürüyüş')">
+          <span>🏃 Kardiyo / Yürüyüş</span>
+          <span class="pts pts-pos">+30 XP</span>
+        </button>
+        <button class="action-btn danger-outline" onclick="addXp(-70, 'Ceza: Salona gidilmedi')">
+          <span>😴 Salona Gitmedim</span>
+          <span class="pts pts-neg">-70 XP</span>
+        </button>
+      </div>
+
+      <div class="section-title">Özel XP Ekle / Çıkar</div>
+      <div class="card">
+        <div class="input-row" style="margin-bottom:0;">
+          <input type="text" id="customReason" class="flex-1" placeholder="Sebep (ör: Esneme)" />
+          <input type="number" id="customAmount" class="w-80" placeholder="XP" value="25" />
+          <button class="btn btn-success" onclick="addCustomXp(1)">+</button>
+          <button class="btn btn-danger" onclick="addCustomXp(-1)">-</button>
+        </div>
+      </div>
+
+      <div class="section-title">Son İşlemler</div>
+      <div class="card" id="historyList">
+        <div style="color:var(--muted);font-size:0.85rem;text-align:center;">Henüz işlem yok.</div>
+      </div>
+    </div>
+
+    <!-- TAB 2: HAFTALIK PROGRAM -->
+    <div id="tab-calendar" class="tab-page">
+      <div class="section-title">Haftalık Spor Programı</div>
+      <div class="days-bar" id="daysBar"></div>
+
+      <div class="card">
+        <div class="input-row">
+          <input type="text" id="taskTitle" class="flex-1" placeholder="Hareket (ör: Bench Press)" />
+          <input type="number" id="taskXp" class="w-80" placeholder="XP" value="20" title="Kazanılacak XP" />
+        </div>
+        <div class="input-grid-3">
+          <div class="input-group">
+            <label>Set</label>
+            <input type="number" id="taskSets" min="1" placeholder="3" value="3" />
+          </div>
+          <div class="input-group">
+            <label>Tekrar</label>
+            <input type="number" id="taskReps" min="1" placeholder="12" value="12" />
+          </div>
+          <div class="input-group">
+            <label>Ağırlık (kg)</label>
+            <input type="number" id="taskWeight" min="0" step="0.5" placeholder="20" value="0" />
+          </div>
+        </div>
+        <button class="btn" style="width:100%;margin-bottom:12px;" onclick="addTask()">+ Programa Hareket Ekle</button>
+
+        <div class="kcal-summary" id="dayKcalSummary">
+          <span>🔥 Tahmini Yakılan: <strong id="doneKcal">0 kcal</strong></span>
+          <span style="color:var(--muted);">Toplam Plan: <strong id="totalKcal" style="color:var(--text);">0 kcal</strong></span>
+        </div>
+
+        <div id="taskList"></div>
+      </div>
+    </div>
+
+    <!-- TAB 3: ÖDÜLLER -->
+    <div id="tab-rewards" class="tab-page">
+      <div class="section-title">Kendi Ödülünü Ekle</div>
+      <div class="card">
+        <div class="input-row" style="margin-bottom:0;">
+          <input type="text" id="rewardTitle" class="flex-1" placeholder="Ör: 1 dilim pasta, film gecesi..." />
+          <input type="number" id="rewardCost" class="w-80" placeholder="XP" value="150" />
+          <button class="btn" onclick="addReward()">Ekle</button>
+        </div>
+      </div>
+
+      <div class="section-title">Ödül Mağazası (Harcanabilir: <span id="rewardXpBadge">0</span> XP)</div>
+      <div class="card" id="rewardList"></div>
+    </div>
+
+    <!-- TAB 4: AYARLAR & RÜTBELER -->
+    <div id="tab-settings" class="tab-page">
+      <div class="section-title">Tema Rengi (5 Seçenek)</div>
+      <div class="card">
+        <div class="theme-grid">
+          <button class="theme-btn" style="background:#3b82f6;" data-t="blue" onclick="setTheme('blue')">Mavi</button>
+          <button class="theme-btn" style="background:#10b981;" data-t="emerald" onclick="setTheme('emerald')">Zümrüt</button>
+          <button class="theme-btn" style="background:#8b5cf6;" data-t="violet" onclick="setTheme('violet')">Mor</button>
+          <button class="theme-btn" style="background:#f59e0b;" data-t="amber" onclick="setTheme('amber')">Altın</button>
+          <button class="theme-btn" style="background:#f43f5e;" data-t="rose" onclick="setTheme('rose')">Kızıl</button>
+        </div>
+      </div>
+
+      <div class="section-title">Rütbe Sistemi</div>
+      <div class="card" id="rankTable"></div>
+
+      <div class="section-title">Veri ve Test Yönetimi</div>
+      <div class="card">
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <button class="btn btn-muted" onclick="undoLast()">↩️ Son İşlemi Geri Al</button>
+          <button class="btn btn-muted" onclick="resetXpOnly()">🧹 Sadece XP ve Geçmişi Sıfırla</button>
+          <button class="btn btn-danger" onclick="resetAll()">⚠️ Tüm Verileri Sıfırla</button>
+        </div>
+        <p style="font-size:0.75rem;color:var(--muted);margin-top:10px;">
+          Kalori hesabı set, tekrar ve ağırlık hacmine göre tahminî olarak yapılır. Tüm verilerin telefonunun tarayıcısında (localStorage) otomatik kaydedilir.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Nav -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" onclick="switchTab('home', this)">
+      <span class="ico">⚡</span><span>Ana Sayfa</span>
+    </button>
+    <button class="nav-btn" onclick="switchTab('calendar', this)">
+      <span class="ico">📅</span><span>Program</span>
+    </button>
+    <button class="nav-btn" onclick="switchTab('rewards', this)">
+      <span class="ico">🎁</span><span>Ödüller</span>
+    </button>
+    <button class="nav-btn" onclick="switchTab('settings', this)">
+      <span class="ico">⚙️</span><span>Ayarlar</span>
+    </button>
+  </nav>
+
+  <script>
+    const DAYS = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
+    const RANKS = [
+      { min: 0,    name: "Acemi",     icon: "🥉" },
+      { min: 300,  name: "Çaylak",    icon: "🪖" },
+      { min: 700,  name: "Savaşçı",   icon: "⚔️" },
+      { min: 1300, name: "Gladyatör", icon: "🛡️" },
+      { min: 2200, name: "Usta",      icon: "🔥" },
+      { min: 3500, name: "Şampiyon",  icon: "🏆" },
+      { min: 5000, name: "Efsane",    icon: "👑" }
+    ];
+
+    const defaultState = {
+      totalXp: 0,
+      spentXp: 0,
+      theme: "blue",
+      history: [],
+      tasks: {
+        0: [
+          { id: 1, title: "Bench Press", xp: 25, sets: 4, reps: 10, weight: 40, done: false },
+          { id: 2, title: "Omuz Press", xp: 20, sets: 3, reps: 12, weight: 15, done: false }
+        ],
+        1: [
+          { id: 3, title: "Şınav (Vücut Ağırlığı)", xp: 15, sets: 3, reps: 15, weight: 0, done: false }
+        ],
+        2: [
+          { id: 4, title: "Squat", xp: 30, sets: 4, reps: 12, weight: 50, done: false }
+        ],
+        3: [],
+        4: [
+          { id: 5, title: "Lat Pulldown", xp: 25, sets: 4, reps: 10, weight: 35, done: false }
+        ],
+        5: [],
+        6: []
+      },
+      rewards: [
+        { id: 1, title: "1 saat ekstra oyun / dizi", cost: 150 },
+        { id: 2, title: "Sevdiğim tatlı / kahve", cost: 300 }
+      ]
+    };
+
+    let state = loadState();
+    let selectedDay = (new Date().getDay() + 6) % 7; // Pzt=0
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem("fitrpg_v1");
+        if (!raw) return JSON.parse(JSON.stringify(defaultState));
+        return Object.assign(JSON.parse(JSON.stringify(defaultState)), JSON.parse(raw));
+      } catch {
+        return JSON.parse(JSON.stringify(defaultState));
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem("fitrpg_v1", JSON.stringify(state));
+    }
+
+    // Tahminî kalori hesaplama:
+    // Temel tekrar eforu (vücut ağırlığı dahil) + kaldırılan toplam ağırlık hacmine göre ek kalori
+    function calcCalories(sets, reps, weight) {
+      const s = Math.max(0, Number(sets) || 0);
+      const r = Math.max(0, Number(reps) || 0);
+      const w = Math.max(0, Number(weight) || 0);
+      if (s === 0 || r === 0) return 0;
+      const totalReps = s * r;
+      const volume = totalReps * w;
+      const baseKcal = totalReps * 0.45;     // Her tekrar için temel enerji harcaması
+      const weightKcal = volume * 0.015;     // Kaldırılan kg hacmine göre ek enerji
+      return Math.max(1, Math.round(baseKcal + weightKcal));
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.remove("show"), 2000);
+    }
+
+    function getLevelInfo(xp) {
+      const safeXp = Math.max(0, xp);
+      const level = Math.floor(safeXp / 200) + 1;
+      const inLevel = safeXp % 200;
+      const remaining = 200 - inLevel;
+      const pct = (inLevel / 200) * 100;
+      return { level, pct, remaining };
+    }
+
+    function getRank(xp) {
+      let current = RANKS[0];
+      for (const r of RANKS) {
+        if (xp >= r.min) current = r;
+      }
+      return current;
+    }
+
+    function applyTheme() {
+      if (state.theme === "blue") document.documentElement.removeAttribute("data-theme");
+      else document.documentElement.setAttribute("data-theme", state.theme);
+      document.querySelectorAll(".theme-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.t === state.theme);
+      });
+    }
+
+    function setTheme(t) {
+      state.theme = t;
+      saveState();
+      applyTheme();
+      showToast("Tema güncellendi");
+    }
+
+    function addXp(amount, label, isRewardSpend = false) {
+      if (isRewardSpend) {
+        state.spentXp += Math.abs(amount);
+      } else {
+        state.totalXp += amount;
+      }
+      state.history.unshift({
+        id: Date.now(),
+        amount,
+        label,
+        isRewardSpend,
+        time: new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })
+      });
+      if (state.history.length > 50) state.history.pop();
+      saveState();
+      render();
+      showToast((amount >= 0 ? "+" : "") + amount + " XP • " + label);
+    }
+
+    function addCustomXp(sign) {
+      const reasonEl = document.getElementById("customReason");
+      const amtEl = document.getElementById("customAmount");
+      const amt = Math.abs(parseInt(amtEl.value, 10) || 0);
+      if (amt <= 0) return showToast("Geçerli bir XP gir");
+      const label = reasonEl.value.trim() || (sign > 0 ? "Özel kazanç" : "Özel ceza");
+      addXp(sign * amt, label);
+      reasonEl.value = "";
+    }
+
+    function undoLast() {
+      if (!state.history.length) return showToast("Geri alınacak işlem yok");
+      const last = state.history.shift();
+      if (last.isRewardSpend) {
+        state.spentXp = Math.max(0, state.spentXp - Math.abs(last.amount));
+      } else {
+        state.totalXp -= last.amount;
+      }
+      saveState();
+      render();
+      showToast("Son işlem geri alındı");
+    }
+
+    function deleteHistoryItem(id) {
+      const idx = state.history.findIndex(h => h.id === id);
+      if (idx === -1) return;
+      const item = state.history.splice(idx, 1)[0];
+      if (item.isRewardSpend) {
+        state.spentXp = Math.max(0, state.spentXp - Math.abs(item.amount));
+      } else {
+        state.totalXp -= item.amount;
+      }
+      saveState();
+      render();
+      showToast("Kayıt silindi ve XP düzeltildi");
+    }
+
+    // Calendar Tasks
+    function addTask() {
+      const titleEl = document.getElementById("taskTitle");
+      const xpEl = document.getElementById("taskXp");
+      const setsEl = document.getElementById("taskSets");
+      const repsEl = document.getElementById("taskReps");
+      const weightEl = document.getElementById("taskWeight");
+
+      const title = titleEl.value.trim();
+      const xp = Math.max(1, parseInt(xpEl.value, 10) || 10);
+      const sets = Math.max(1, parseInt(setsEl.value, 10) || 1);
+      const reps = Math.max(1, parseInt(repsEl.value, 10) || 1);
+      const weight = Math.max(0, parseFloat(weightEl.value) || 0);
+
+      if (!title) return showToast("Hareket adı yaz");
+      if (!state.tasks[selectedDay]) state.tasks[selectedDay] = [];
+      state.tasks[selectedDay].push({
+        id: Date.now(),
+        title,
+        xp,
+        sets,
+        reps,
+        weight,
+        done: false
+      });
+
+      titleEl.value = "";
+      saveState();
+      renderCalendar();
+      const kcal = calcCalories(sets, reps, weight);
+      showToast(`Eklendi (~${kcal} kcal)`);
+    }
+
+    function toggleTask(id) {
+      const list = state.tasks[selectedDay] || [];
+      const task = list.find(t => t.id === id);
+      if (!task) return;
+      task.done = !task.done;
+      if (task.done) addXp(task.xp, "Görev: " + task.title);
+      else addXp(-task.xp, "Görev iptal: " + task.title);
+      saveState();
+      renderCalendar();
+    }
+
+    function deleteTask(id) {
+      state.tasks[selectedDay] = (state.tasks[selectedDay] || []).filter(t => t.id !== id);
+      saveState();
+      renderCalendar();
+    }
+
+    // Rewards
+    function addReward() {
+      const titleEl = document.getElementById("rewardTitle");
+      const costEl = document.getElementById("rewardCost");
+      const title = titleEl.value.trim();
+      const cost = Math.max(1, parseInt(costEl.value, 10) || 100);
+      if (!title) return showToast("Ödül adı yaz");
+      state.rewards.push({ id: Date.now(), title, cost });
+      titleEl.value = "";
+      saveState();
+      renderRewards();
+      showToast("Ödül eklendi");
+    }
+
+    function claimReward(id) {
+      const r = state.rewards.find(x => x.id === id);
+      if (!r) return;
+      const spendable = state.totalXp - state.spentXp;
+      if (spendable < r.cost) return showToast("Yeterli XP yok!");
+      addXp(-r.cost, "Ödül: " + r.title, true);
+    }
+
+    function deleteReward(id) {
+      state.rewards = state.rewards.filter(x => x.id !== id);
+      saveState();
+      renderRewards();
+    }
+
+    // Resets
+    function resetXpOnly() {
+      if (!confirm("XP, seviye ve işlem geçmişi sıfırlansın mı? (Programın ve ödüllerin korunur)")) return;
+      state.totalXp = 0;
+      state.spentXp = 0;
+      state.history = [];
+      saveState();
+      render();
+      showToast("XP sıfırlandı");
+    }
+
+    function resetAll() {
+      if (!confirm("Tüm veriler silinip başa dönülsün mü?")) return;
+      state = JSON.parse(JSON.stringify(defaultState));
+      saveState();
+      render();
+      showToast("Tüm veriler sıfırlandı");
+    }
+
+    // Renderers
+    function renderHero() {
+      const spendable = Math.max(0, state.totalXp - state.spentXp);
+      const lvl = getLevelInfo(state.totalXp);
+      const rank = getRank(state.totalXp);
+
+      document.getElementById("totalXp").textContent = state.totalXp;
+      document.getElementById("rankBadge").textContent = rank.icon + " " + rank.name;
+      document.getElementById("levelText").textContent = "Seviye " + lvl.level;
+      document.getElementById("progressBar").style.width = lvl.pct + "%";
+      document.getElementById("nextLevelInfo").textContent = "Sonraki seviye için " + lvl.remaining + " XP";
+      document.getElementById("spendableXpInfo").textContent = "Harcanabilir: " + spendable + " XP";
+      document.getElementById("rewardXpBadge").textContent = spendable;
+
+      const undoBar = document.getElementById("undoBar");
+      if (state.history.length > 0) {
+        const last = state.history[0];
+        undoBar.style.display = "flex";
+        document.getElementById("lastActionText").textContent =
+          `Son: ${last.amount >= 0 ? "+" : ""}${last.amount} XP (${last.label})`;
+      } else {
+        undoBar.style.display = "none";
+      }
+    }
+
+    function renderHistory() {
+      const el = document.getElementById("historyList");
+      if (!state.history.length) {
+        el.innerHTML = `<div style="color:var(--muted);font-size:0.85rem;text-align:center;">Henüz işlem yok.</div>`;
+        return;
+      }
+      el.innerHTML = state.history.slice(0, 12).map(h => `
+        <div class="list-item">
+          <div class="info">
+            <div class="title">${escapeHtml(h.label)}</div>
+            <div class="sub">${h.time} ${h.isRewardSpend ? "• Ödül harcaması" : ""}</div>
+          </div>
+          <span style="font-weight:800;color:${h.amount >= 0 ? '#34d399' : '#f87171'};">
+            ${h.amount >= 0 ? '+' : ''}${h.amount}
+          </span>
+          <button class="btn btn-sm btn-muted" onclick="deleteHistoryItem(${h.id})" title="Sil ve geri al">🗑️</button>
+        </div>
+      `).join("");
+    }
+
+    function renderCalendar() {
+      const bar = document.getElementById("daysBar");
+      bar.innerHTML = DAYS.map((d, i) => `
+        <button class="day-pill ${i === selectedDay ? 'active' : ''}" onclick="selectedDay=${i};renderCalendar();">${d}</button>
+      `).join("");
+
+      const list = state.tasks[selectedDay] || [];
+      let totalKcal = 0;
+      let doneKcal = 0;
+
+      list.forEach(t => {
+        const k = calcCalories(t.sets, t.reps, t.weight);
+        totalKcal += k;
+        if (t.done) doneKcal += k;
+      });
+
+      document.getElementById("doneKcal").textContent = doneKcal + " kcal";
+      document.getElementById("totalKcal").textContent = totalKcal + " kcal";
+
+      const el = document.getElementById("taskList");
+      if (!list.length) {
+        el.innerHTML = `<div style="color:var(--muted);font-size:0.85rem;text-align:center;padding:8px 0;">Bu gün için görev yok.</div>`;
+        return;
+      }
+      el.innerHTML = list.map(t => {
+        const sets = t.sets || 0;
+        const reps = t.reps || 0;
+        const weight = t.weight || 0;
+        const kcal = calcCalories(sets, reps, weight);
+        const detailParts = [];
+        if (sets && reps) detailParts.push(`${sets} set × ${reps} tekrar`);
+        if (weight > 0) detailParts.push(`${weight} kg`);
+        else if (sets && reps) detailParts.push(`Vücut ağırlığı`);
+        const detailText = detailParts.length ? detailParts.join(" • ") : "";
+        return `
+          <div class="list-item">
+            <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleTask(${t.id})" style="width:20px;height:20px;accent-color:var(--accent);flex-shrink:0;" />
+            <div class="info">
+              <div class="title ${t.done ? 'done-text' : ''}">${escapeHtml(t.title)}</div>
+              <div class="sub">
+                +${t.xp} XP
+                ${detailText ? ' • ' + detailText : ''}
+                ${kcal > 0 ? `<span class="kcal-pill">🔥 ~${kcal} kcal</span>` : ''}
+              </div>
+            </div>
+            <button class="btn btn-sm btn-muted" onclick="deleteTask(${t.id})">🗑️</button>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderRewards() {
+      const spendable = state.totalXp - state.spentXp;
+      const el = document.getElementById("rewardList");
+      if (!state.rewards.length) {
+        el.innerHTML = `<div style="color:var(--muted);font-size:0.85rem;text-align:center;">Henüz ödül eklemedin.</div>`;
+        return;
+      }
+      el.innerHTML = state.rewards.map(r => `
+        <div class="list-item">
+          <div class="info">
+            <div class="title">${escapeHtml(r.title)}</div>
+            <div class="sub">Bedel: ${r.cost} XP</div>
+          </div>
+          <button class="btn btn-sm ${spendable >= r.cost ? 'btn-success' : 'btn-muted'}" onclick="claimReward(${r.id})">Al</button>
+          <button class="btn btn-sm btn-muted" onclick="deleteReward(${r.id})">🗑️</button>
+        </div>
+      `).join("");
+    }
+
+    function renderRankTable() {
+      const current = getRank(state.totalXp).name;
+      document.getElementById("rankTable").innerHTML = RANKS.map(r => `
+        <div class="rank-list-item ${r.name === current ? 'rank-current' : ''}">
+          <span>${r.icon} ${r.name}</span>
+          <span>${r.min}+ XP</span>
+        </div>
+      `).join("");
+    }
+
+    function switchTab(tab, btn) {
+      document.querySelectorAll(".tab-page").forEach(p => p.classList.remove("active"));
+      document.getElementById("tab-" + tab).classList.add("active");
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    function render() {
+      applyTheme();
+      renderHero();
+      renderHistory();
+      renderCalendar();
+      renderRewards();
+      renderRankTable();
+    }
+
+    render();
+  </script>
+</body>
+</html>
